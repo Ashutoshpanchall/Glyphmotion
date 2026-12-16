@@ -2,8 +2,8 @@
 
 # glyphmotion
 
-**A modular ASCII design language for AI-generated videos.**
-Describe a video in JSON → get character-rendered motion graphics (MP4), beat-synced to any audio.
+**A modular ASCII design language for motion graphics.**
+Describe a video in JSON → get character-rendered MP4s, beat-synced to any audio.
 
 [![CI](https://github.com/Ashutoshpanchall/Glyphmotion/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashutoshpanchall/Glyphmotion/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/Ashutoshpanchall/Glyphmotion/blob/main/LICENSE)
@@ -30,10 +30,10 @@ Same title layout rendered with `magenta-teal`, `paper-mono`, `terminal`, `amber
 
 ## What is this?
 
-`glyphmotion` turns a small, declarative **scene spec** into an ASCII-styled video. It is built to be driven by an **AI agent** (Claude, GPT, Gemini, anything that can write JSON and run a shell) as much as by a human:
+`glyphmotion` turns a small, declarative **scene spec** (JSON) into an ASCII-styled video — whether you write specs by hand, generate them from Python, or have an AI agent author them:
 
 - **A design language, not a one-off animation.** Everything is made from a few composable primitives: glyph *cells*, *tones* (colour ramps), *fields* (procedural motion), *ASCII type*, *UI chrome* (selection boxes, cursors), *panels* that switch on the beat.
-- **Prompt → spec → video.** An agent reads [`SKILL.md`](SKILL.md), picks a palette + layers for your topic, writes `spec.json`, renders, checks a contact sheet, and iterates.
+- **Hand-authored, scripted, or agent-driven.** Edit a template from `examples/`, build specs dynamically with `Scene(spec)` in Python, or point an agent at [`SKILL.md`](SKILL.md) to write and iterate on `spec.json`.
 - **Any application.** Launch teasers, data stories, tutorials, social posts, lyric/quote cards, product explainers, music visualisers, retro-terminal intros, portrait remixes.
 - **Deterministic and stable.** Static dithering + time-pure rendering: the same spec gives the same frames, and glyphs don't shimmer between frames.
 - **Tiny dependency surface.** Python, NumPy, Pillow, and `ffmpeg` on PATH.
@@ -133,9 +133,17 @@ glyphmotion/
 └─ skills/glyphmotion/SKILL.md  same skill, packaged for skill loaders
 ```
 
-## Using it with an AI agent
+## How to use it
 
-1. Give the agent this repo (or just `SKILL.md`).
+### By hand or from Python
+
+1. Pick a starting spec in [`examples/`](examples/) and read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/RECIPES.md`](docs/RECIPES.md) for available layers, palettes, and motion options.
+2. Edit the JSON (or generate a spec dict in Python and pass it to `Scene(spec)` + `render_video(scene, "out.mp4")`).
+3. Preview fast with `glyphmotion still spec.json -t 1.5` or `glyphmotion sheet spec.json`, validate with `glyphmotion validate spec.json`, then render with `glyphmotion render spec.json -o out.mp4`.
+
+### With an AI agent
+
+1. Give the agent this repo (or just [`SKILL.md`](SKILL.md)).
 2. Prompt in plain language: *"Make a 6-second 4:5 teaser for my note-taking app, terminal palette, three feature cards switching on the beat, tagline 'THINK IN PLAIN TEXT'."*
 3. The agent writes `spec.json`, runs `glyphmotion still/sheet` to inspect, fixes, then `glyphmotion render`.
 4. `glyphmotion validate spec.json` and `glyphmotion layers` give the agent fast, machine-readable feedback.
