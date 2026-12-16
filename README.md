@@ -10,7 +10,11 @@ Describe a video in JSON → get character-rendered motion graphics (MP4), beat-
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://github.com/Ashutoshpanchall/Glyphmotion/blob/main/pyproject.toml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Ashutoshpanchall/Glyphmotion/blob/main/CONTRIBUTING.md)
 
-![Title card](docs/media/01_title_card.gif) ![Terminal rain](docs/media/04_terminal_rain.gif) ![Product launch](docs/media/02_product_launch.gif)
+<p align="center">
+  <img src="docs/media/01_title_card.gif" width="270" alt="Title card">
+  <img src="docs/media/04_terminal_rain.gif" width="270" alt="Terminal rain">
+  <img src="docs/media/02_product_launch.gif" width="270" alt="Product launch">
+</p>
 
 `pip install -e .` · `glyphmotion render examples/01_title_card.json -o hello.mp4`
 
