@@ -73,3 +73,32 @@ def test_watch_once_renders_and_handles_errors(tmp_path):
     spec.write_text("{bad json", encoding="utf-8")
     ok2, msg2 = cli.watch_once(str(spec), str(out))
     assert not ok2 and "spec error" in msg2
+
+
+def test_audio_spectrum_and_reactive_layers(tmp_path):
+    import wave
+    from glyphmotion import audio
+    sr = 22050
+    t = np.arange(sr * 2, dtype=np.float32) / sr
+    x = 0.6 * np.sin(2 * np.pi * 120 * t) + 0.3 * np.sin(2 * np.pi * 1500 * t)
+    wav = tmp_path / "tone.wav"
+    with wave.open(str(wav), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((x * 20000).astype(np.int16).tobytes())
+    sp = audio.spectrum(str(wav), n_bands=6, fps=15)
+    assert sp.ndim == 2 and sp.shape[1] == 6 and 0.0 <= sp.min() and sp.max() <= 1.0
+
+    sc = Scene({
+        "size": [160, 120], "fps": 15, "duration": 2.0, "palette": "terminal",
+        "audio": str(wav), "beats": {"bpm": 120},
+        "layers": [
+            {"type": "bars", "from_audio": True, "bands": 6, "rect": [10, 10, 140, 100], "start_beat": 1, "end_beat": 3},
+            {"type": "effect", "kind": "beat_shake", "strength": 0.4},
+            {"type": "effect", "kind": "beat_chromatic", "strength": 0.5},
+            {"type": "effect", "kind": "beat_invert", "strength": 0.3},
+        ],
+    })
+    assert sc.layers[0].start == pytest.approx(0.5)
+    assert sc.layers[0].end == pytest.approx(1.5)
+    f = sc.frame(0.5)
+    assert f.shape == (120, 160, 3) and f.dtype == np.uint8

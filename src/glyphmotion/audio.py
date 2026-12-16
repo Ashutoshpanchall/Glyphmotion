@@ -49,3 +49,24 @@ def analyze(path):
     beats = list(np.arange(offset, dur, 60.0 / bpm))
     return {"bpm": round(float(bpm), 2), "offset": round(offset, 3), "duration": round(dur, 3),
             "onsets": [round(o, 3) for o in onsets(env, fe)], "beats": [round(b, 3) for b in beats]}
+
+
+def spectrum(path, n_bands=8, fps=30, sr=22050, n_fft=1024):
+    """Per-frame log-spaced frequency band energy (n_frames, n_bands) in 0..1."""
+    x, sr = decode(path, sr)
+    hop = max(1, int(round(sr / fps)))
+    if len(x) < n_fft:
+        return np.zeros((1, n_bands), np.float32)
+    win = np.hanning(n_fft).astype(np.float32)
+    nf = 1 + (len(x) - n_fft) // hop
+    idx = np.arange(n_fft)[None, :] + hop * np.arange(nf)[:, None]
+    mag = np.log1p(20.0 * np.abs(np.fft.rfft(x[idx] * win, axis=1)))
+    edges = np.unique(np.geomspace(1, mag.shape[1], n_bands + 1).astype(int))
+    while len(edges) <= n_bands:
+        edges = np.linspace(1, mag.shape[1], n_bands + 1, dtype=int)
+    bands = np.zeros((nf, n_bands), np.float32)
+    for b in range(n_bands):
+        lo, hi = edges[b], max(edges[b + 1], edges[b] + 1)
+        bands[:, b] = mag[:, lo:hi].mean(axis=1)
+    mx = float(np.percentile(bands, 99)) if bands.size else 1.0
+    return np.clip(bands / (mx or 1.0), 0.0, 1.0)

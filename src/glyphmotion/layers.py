@@ -45,6 +45,7 @@ class Layer:
     DOC = ""
     PARAMS = {}
     COMMON = {"start": "seconds (default 0)", "end": "seconds (default scene end)",
+              "start_beat": "optional beat index overriding start", "end_beat": "optional beat index overriding end",
               "opacity": "0..1, animatable", "enter": "{type: fade|slide_up|slide_down|slide_left|slide_right, dur, dist}",
               "exit": "same as enter", "rect": "[x,y,w,h] px or '%' strings; animatable only with numeric px",
               "cell": "[cell_w, cell_h] glyph cell in px (default scene cell)", "tone": "palette tone name",
@@ -52,7 +53,10 @@ class Layer:
 
     def __init__(self, spec, scene):
         self.spec, self.sc = spec, scene
-        self.start = float(spec.get("start", 0)); self.end = float(spec.get("end", scene.duration))
+        bt = scene.beats.times
+        sb = spec.get("start_beat"); eb = spec.get("end_beat")
+        self.start = float(bt[sb]) if sb is not None and 0 <= sb < len(bt) else float(spec.get("start", 0))
+        self.end = float(bt[eb]) if eb is not None and 0 <= eb < len(bt) else float(spec.get("end", scene.duration))
         self.cache = {}
 
     def v(self, k, t, d=None):
@@ -356,19 +360,37 @@ class PanelLayer(Layer):
 # ---------------------------------------------------------------- bars (data)
 class BarsLayer(Layer):
     TYPE = "bars"
-    DOC = "ASCII bar chart that grows in. Data stories, benchmarks, comparisons."
-    PARAMS = {"data": "[{label, value}]", "max": "scale max (default max value)", "grow": "{dur, stagger, delay}", "gap": "0..1 gap between bars (.35)",
+    DOC = "ASCII bar chart that grows in or reacts to live audio spectrum."
+    PARAMS = {"data": "[{label, value}] (optional when from_audio=true)", "from_audio": "true to drive bar heights from scene audio spectrum",
+              "bands": "number of spectrum bands when from_audio=true (default 8)", "labels": "optional list of band labels",
+              "max": "scale max (default max value)", "grow": "{dur, stagger, delay}", "gap": "0..1 gap between bars (.35)",
               "show_values": "true", "suffix": "appended to value labels, e.g. '%'"}
 
     def draw(self, canvas, t, op, dx, dy):
-        x, y, w, h = self.rect(t); w, h = int(w), int(h); cw, ch = self.cell; data = self.spec["data"]; n = len(data)
+        x, y, w, h = self.rect(t); w, h = int(w), int(h); cw, ch = self.cell
+        if self.spec.get("from_audio") and self.sc.audio:
+            from . import audio as AU
+            nb = int(self.spec.get("bands", len(self.spec.get("data", [])) or 8))
+            if "spec" not in self.cache:
+                self.cache["spec"] = AU.spectrum(self.sc.audio, nb, self.sc.fps)
+            sp = self.cache["spec"]
+            fi = min(max(int(t * self.sc.fps), 0), len(sp) - 1)
+            labels = self.spec.get("labels") or [d["label"] for d in self.spec.get("data", [])] or [f"B{i + 1}" for i in range(nb)]
+            data = [{"label": labels[i], "value": float(sp[fi, i]) * 100.0} for i in range(nb)]
+            vmax = 100.0
+            live = True
+        else:
+            data = self.spec["data"]
+            vmax = self.spec.get("max") or max(d["value"] for d in data)
+            live = False
+        n = len(data)
         gcfg = self.spec.get("grow", {}); dur = gcfg.get("dur", .8); stg = gcfg.get("stagger", .12); dl = gcfg.get("delay", 0)
-        label_h = 34; gh = (h - label_h - 26) // ch; gw = w // cw
-        vmax = self.spec.get("max") or max(d["value"] for d in data); gap = self.spec.get("gap", .35)
+        label_h = 34; gh = (h - label_h - 26) // ch; gw = w // cw; gap = self.spec.get("gap", .35)
         slot = gw / n; bw = max(1, int(slot * (1 - gap)))
         dens = np.zeros((gh, gw), np.float32); tops = []
         for i, d in enumerate(data):
-            p = M.EASE["out_cubic"](min(max((t - self.start - dl - i * stg) / dur, 0), 1)); rows = int(round(d["value"] / vmax * gh * p))
+            p = 1.0 if live else M.EASE["out_cubic"](min(max((t - self.start - dl - i * stg) / dur, 0), 1))
+            rows = int(round(d["value"] / vmax * gh * p))
             c0 = int(i * slot + (slot - bw) / 2)
             for r in range(rows):
                 dens[gh - 1 - r, c0:c0 + bw] = 1.0 if r == rows - 1 else .55 + .35 * (r / max(gh, 1))
@@ -392,8 +414,8 @@ class BarsLayer(Layer):
 # ---------------------------------------------------------------- effects
 class EffectLayer(Layer):
     TYPE = "effect"
-    DOC = "Full-frame finishing: scanlines, vignette, grain, beat_flash."
-    PARAMS = {"kind": "scanlines|vignette|grain|beat_flash", "strength": "0..1 (default .15)", "gap": "scanline spacing px (3)", "decay": "beat_flash decay (8)"}
+    DOC = "Full-frame finishing: scanlines, vignette, grain, beat_flash, beat_shake, beat_invert, beat_chromatic."
+    PARAMS = {"kind": "scanlines|vignette|grain|beat_flash|beat_shake|beat_invert|beat_chromatic", "strength": "0..1 (default .15)", "gap": "scanline spacing px (3)", "decay": "beat decay (8)"}
 
     def draw(self, canvas, t, op, dx, dy):
         k = self.spec.get("kind", "scanlines"); s = self.spec.get("strength", .15) * op; H, W = canvas.shape[:2]
@@ -408,6 +430,22 @@ class EffectLayer(Layer):
             rng = np.random.default_rng(int(t * self.sc.fps)); canvas += rng.normal(0, 255 * s * .25, (H, W, 1)).astype(np.float32)
         elif k == "beat_flash":
             p = self.sc.beats.pulse(t, self.spec.get("decay", 8)); canvas += (255 - canvas) * p * s
+        elif k == "beat_invert":
+            p = self.sc.beats.pulse(t, self.spec.get("decay", 8)) * s
+            canvas[:] = canvas * (1 - p) + (255.0 - canvas) * p
+        elif k == "beat_shake":
+            p = self.sc.beats.pulse(t, self.spec.get("decay", 10))
+            rng = np.random.default_rng(int(t * self.sc.fps) + 17)
+            amp = int(round(p * s * 28))
+            if amp > 0:
+                sx, sy = int(rng.integers(-amp, amp + 1)), int(rng.integers(-amp, amp + 1))
+                canvas[:] = np.roll(np.roll(canvas, sy, axis=0), sx, axis=1)
+        elif k == "beat_chromatic":
+            p = self.sc.beats.pulse(t, self.spec.get("decay", 8))
+            shift = int(round(p * s * 20))
+            if shift > 0:
+                canvas[:, :, 0] = np.roll(canvas[:, :, 0], shift, axis=1)
+                canvas[:, :, 2] = np.roll(canvas[:, :, 2], -shift, axis=1)
         np.clip(canvas, 0, 255, out=canvas)
 
 
