@@ -1,0 +1,20 @@
+{
+  "size": [1080, 1350], "fps": 30, "duration": 6, "palette": "paper-mono", "cell": [8, 12],
+  "beats": { "bpm": 120, "offset": 0.25 },
+  "background": { "gradient": ["bg", "#E9E4D8"] },
+  "layers": [
+    { "type": "big_text", "text": "SHIP\nFASTER.", "size": 230, "rect": [60, 60, 960, 520], "tone": "accent", "cell": [6, 9], "reveal": { "type": "wipe", "dur": 0.8 } },
+    { "type": "panel", "rect": [60, 640, 470, 300], "offset": 0, "switch": "beat/2", "start": 0.6, "enter": { "type": "slide_right", "dur": 0.5, "dist": 120 },
+      "items": [
+        { "label": "Plan", "title": "Spec it", "tone": "accent", "field": "waves", "lines": ["> define scope", "> list risks"] },
+        { "label": "Build", "title": "Code it", "tone": "secondary", "field": "rain", "lines": ["> npm run dev", "> compiled ok"] },
+        { "label": "Test", "title": "Break it", "tone": "neutral", "field": "radial", "lines": ["> 128 passed"] } ] },
+    { "type": "panel", "rect": [550, 640, 470, 300], "offset": 1, "switch": "beat/2", "start": 0.6, "enter": { "type": "slide_left", "dur": 0.5, "dist": 120 },
+      "items": [
+        { "label": "Ship", "title": "Release", "tone": "secondary", "field": "plasma", "lines": ["> v1.0.0"] },
+        { "label": "Learn", "title": "Measure", "tone": "accent", "field": "noise", "lines": ["> p95 118ms"] },
+        { "label": "Repeat", "title": "Loop", "tone": "neutral", "field": "scan" } ] },
+    { "type": "text", "text": "ONE TEAM.\nONE LOOP.", "size": 64, "color": "fg", "align": "center", "rect": [60, 1010, 960, 170], "start": 1.0, "enter": { "type": "slide_up" } },
+    { "type": "effect", "kind": "grain", "strength": 0.08 }
+  ]
+}

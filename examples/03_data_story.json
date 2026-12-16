@@ -1,0 +1,11 @@
+{
+  "size": [1080, 1350], "fps": 30, "duration": 5, "palette": "blueprint", "cell": [8, 12],
+  "layers": [
+    { "type": "field", "kind": "gradient", "params": { "direction": "down" }, "tone": "neutral", "opacity": 0.35, "rect": [0, 0, "100%", 300], "floor": 0.2 },
+    { "type": "text", "text": "TOKENS PER SECOND", "size": 64, "color": "fg", "rect": [60, 80, 960, 90], "reveal": { "type": "typewriter", "dur": 1.0 } },
+    { "type": "text", "text": "higher is better", "size": 30, "font": "sans", "color": "ui", "rect": [64, 160, 600, 40], "start": 0.8, "enter": { "type": "fade" } },
+    { "type": "bars", "rect": [60, 300, 960, 900], "tone": "accent", "suffix": " t/s", "grow": { "dur": 1.0, "stagger": 0.2, "delay": 0.8 },
+      "data": [ { "label": "Alpha", "value": 82 }, { "label": "Beta", "value": 140 }, { "label": "Gamma", "value": 215 }, { "label": "Delta", "value": 170 } ] },
+    { "type": "effect", "kind": "scanlines", "strength": 0.08 }
+  ]
+}
