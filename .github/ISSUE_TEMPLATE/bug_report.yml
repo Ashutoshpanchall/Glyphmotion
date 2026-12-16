@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report a bug or rendering issue in glyphmotion
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to fill out this bug report!
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Command run and minimal scene spec JSON (if applicable).
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Environment (`glyphmotion doctor` output)
+      description: Paste the output of `glyphmotion doctor`, plus your OS and Python version.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Any stack trace or ffmpeg output.
+      render: shell
+    validations:
+      required: false
