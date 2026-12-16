@@ -411,4 +411,38 @@ class EffectLayer(Layer):
         np.clip(canvas, 0, 255, out=canvas)
 
 
-LAYERS = {c.TYPE: c for c in (FieldLayer, ImageLayer, AsciiTextLayer, TextLayer, BoxLayer, CursorLayer, PanelLayer, BarsLayer, EffectLayer)}
+# ---------------------------------------------------------------- group
+class GroupLayer(Layer):
+    TYPE = "group"
+    DOC = "Composite child layers with shared timing, opacity, offset, and enter/exit."
+    PARAMS = {"layers": "list of child layer specs", "offset": "[dx, dy] px (animatable)", "time_offset": "seconds subtracted from t for children (0)"}
+
+    def __init__(self, spec, scene):
+        super().__init__(spec, scene)
+        self.children = []
+        for i, cs in enumerate(spec.get("layers", [])):
+            ct = cs.get("type")
+            if ct not in LAYERS:
+                raise ValueError(f"group.layers[{i}]: unknown type '{ct}'. choices: {', '.join(LAYERS)}")
+            self.children.append(LAYERS[ct](cs, scene))
+
+    def draw(self, canvas, t, op, dx, dy):
+        ox, oy = self.v("offset", t, [0.0, 0.0])
+        sx, sy = int(round(dx + ox)), int(round(dy + oy))
+        ct = t - float(self.spec.get("time_offset", 0.0))
+        if op >= 0.998 and sx == 0 and sy == 0:
+            for ch in self.children:
+                ch.render(canvas, ct)
+            return
+        tmp = canvas.copy()
+        for ch in self.children:
+            ch.render(tmp, ct)
+        H, W = canvas.shape[:2]
+        x0, y0 = max(sx, 0), max(sy, 0); x1, y1 = min(W + sx, W), min(H + sy, H)
+        if x1 > x0 and y1 > y0:
+            dst = canvas[y0:y1, x0:x1]
+            dst *= (1.0 - op)
+            dst += tmp[y0 - sy:y1 - sy, x0 - sx:x1 - sx] * op
+
+
+LAYERS = {c.TYPE: c for c in (FieldLayer, ImageLayer, AsciiTextLayer, TextLayer, BoxLayer, CursorLayer, PanelLayer, BarsLayer, EffectLayer, GroupLayer)}
