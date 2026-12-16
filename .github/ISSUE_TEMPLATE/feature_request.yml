@@ -1,0 +1,27 @@
+name: Feature Request
+description: Suggest a new layer, field, palette, motion primitive, or CLI feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to see?
+      description: Describe the new capability or improvement.
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What kind of video or agent workflow would this enable?
+    validations:
+      required: false
+  - type: textarea
+    id: spec-sketch
+    attributes:
+      label: Proposed scene spec (optional)
+      description: Sketch how this might look in a JSON scene spec.
+      render: json
+    validations:
+      required: false
