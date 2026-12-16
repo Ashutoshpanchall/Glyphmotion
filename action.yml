@@ -1,0 +1,40 @@
+name: "glyphmotion render"
+description: "Render a glyphmotion JSON spec (or CHANGELOG.md) to MP4, GIF, or WebP in CI."
+inputs:
+  spec:
+    description: "Path to scene spec JSON (leave empty to generate from changelog)"
+    required: false
+    default: ""
+  changelog:
+    description: "Path to CHANGELOG.md (used when spec is empty)"
+    required: false
+    default: "CHANGELOG.md"
+  out:
+    description: "Output video/GIF path"
+    required: false
+    default: "out.mp4"
+  palette:
+    description: "Palette preset when generating from changelog"
+    required: false
+    default: "terminal"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install system dependencies
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+    - name: Install glyphmotion
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+    - name: Render output
+      shell: bash
+      run: |
+        SPEC="${{ inputs.spec }}"
+        if [ -z "$SPEC" ]; then
+          SPEC="/tmp/glyphmotion_release.json"
+          glyphmotion from-changelog "${{ inputs.changelog }}" -o "$SPEC" --palette "${{ inputs.palette }}"
+        fi
+        glyphmotion render "$SPEC" -o "${{ inputs.out }}"

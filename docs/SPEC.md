@@ -5,7 +5,7 @@
 ## Top level
 | key | default | meaning |
 |---|---|---|
-| `size` | `[1080,1350]` | width,height px (4:5). 9:16 = `[1080,1920]`, 16:9 = `[1920,1080]` |
+| `size` | `[1080,1350]` | `[w, h]` px or preset `"4:5"`, `"9:16"`, `"16:9"`, `"1:1"` |
 | `fps` | 30 | |
 | `duration` | 5 | seconds |
 | `palette` | `magenta-teal` | preset name or object (below) |
@@ -47,6 +47,9 @@ See README for the table; params per layer via `glyphmotion layers`. Highlights:
 - `panel`: `items[]` of `{label,title,tone,field,params,lines}`, `switch`, `offset`.
 - `bars`: `data[]`, `from_audio`, `bands`, `labels`, `grow`, `suffix`.
 - `effect`: `kind` (`scanlines vignette grain beat_flash beat_shake beat_invert beat_chromatic`), `strength`, `decay`.
+- `code`: `code` (or `lines`), `title`, `size`, `highlight_lines[]`, `line_numbers`, `reveal`.
+- `terminal`: `prompt`, `command`, `output`, `title`, `size`, `type_dur`, `line_step`.
+- `captions`: `path` (`.srt`/`.vtt`) or `cues[]`, `size`, `bg_pill`.
 - `group`: `layers[]`, `offset`, `time_offset`.
 
 ## Errors

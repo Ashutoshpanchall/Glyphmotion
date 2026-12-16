@@ -21,12 +21,18 @@ def contact_sheet(scene, times, path, cols=4, thumb_w=270):
 
 
 def render_video(scene, out, audio=None, crf=16, preset="medium", progress=True):
-    """Pipe frames to ffmpeg. Audio from the spec (or `audio=`) is stream-copied when already AAC (.m4a/.aac), else encoded AAC."""
-    audio = audio or scene.audio
+    """Pipe frames to ffmpeg. Supports .mp4 (H.264), .gif (palettegen), and .webp."""
+    ext = os.path.splitext(out)[1].lower()
+    audio = None if ext in (".gif", ".webp") else (audio or scene.audio)
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{scene.w}x{scene.h}", "-r", str(scene.fps), "-i", "-"]
     if audio:
         cmd += ["-i", audio, "-map", "0:v", "-map", "1:a"]
-    cmd += ["-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+    if ext == ".gif":
+        cmd += ["-vf", "split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer", "-loop", "0"]
+    elif ext == ".webp":
+        cmd += ["-c:v", "libwebp", "-lossless", "0", "-q:v", "80", "-loop", "0"]
+    else:
+        cmd += ["-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     if audio:
         cmd += ["-c:a", "copy" if os.path.splitext(audio)[1].lower() in (".m4a", ".aac") else "aac", "-shortest"]
     cmd += [out]

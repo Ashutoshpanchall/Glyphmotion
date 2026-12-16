@@ -95,6 +95,9 @@ spec.json ──► Scene ──► layers (drawn in order) ──► frame(t) �
 | `panel` | Rounded card with an ASCII field; cycles `items` on the beat | Model/product/feature switchers |
 | `bars` | ASCII bar chart that grows in, or reacts to live audio (`from_audio: true`) | Benchmarks, data stories, audio equalizers |
 | `effect` | `scanlines vignette grain beat_flash beat_shake beat_invert beat_chromatic` | Finishing, beat-synced pulses |
+| `code` | Syntax/diff-aware code card with line numbers, highlights, and reveals | Code tutorials, PR/release demos |
+| `terminal` | Terminal window with typed command and sequential output lines | CLI walkthroughs, devtool launches |
+| `captions` | Timed subtitles/lyrics from `.srt`/`.vtt` or inline `cues` | Voiceovers, lyric videos, explainers |
 | `group` | Composite child `layers` with shared `opacity`, `offset`, `time_offset`, and `enter`/`exit` | Reusable sections, multi-layer choreography |
 
 Palettes: `magenta-teal` (default), `paper-mono`, `terminal`, `amber`, `blueprint`, `sunset` — or define your own (see [docs/SPEC.md](docs/SPEC.md)).
@@ -140,11 +143,12 @@ glyphmotion/
 
 1. Pick a starting spec in [`examples/`](examples/) and read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/RECIPES.md`](docs/RECIPES.md) for available layers, palettes, and motion options.
 2. Edit the JSON (or generate a spec dict in Python and pass it to `Scene(spec)` + `render_video(scene, "out.mp4")`).
-3. Preview fast with `glyphmotion still spec.json -t 1.5` or `glyphmotion sheet spec.json` (or live-reload with `glyphmotion watch spec.json`), validate with `glyphmotion validate spec.json`, generate editor autocomplete with `glyphmotion schema -o schema.json`, then render with `glyphmotion render spec.json -o out.mp4`.
+3. Preview fast with `glyphmotion still spec.json -t 1.5`, `glyphmotion sheet spec.json`, `glyphmotion watch spec.json`, or the web UI (`glyphmotion studio spec.json`), validate with `glyphmotion validate spec.json`, generate editor autocomplete with `glyphmotion schema -o schema.json`, then render to MP4, GIF, or WebP with `glyphmotion render spec.json -o out.mp4` (or `out.gif`).
+4. **Templates, batch & CI:** Parameterize specs with `{{key}}` (`--var KEY=VAL` / `--vars data.json`), batch-render CSV/JSON rows (`glyphmotion batch tpl.json rows.csv -o out/`), generate release teasers (`glyphmotion from-changelog CHANGELOG.md`), or use `uses: Ashutoshpanchall/Glyphmotion@main` in GitHub Actions ([`action.yml`](action.yml)).
 
-### With an AI agent
+### With an AI agent (or MCP)
 
-1. Give the agent this repo (or just [`SKILL.md`](SKILL.md)).
+1. Give the agent this repo (or just [`SKILL.md`](SKILL.md)), or connect it via **`glyphmotion mcp`** (stdio MCP server).
 2. Prompt in plain language: *"Make a 6-second 4:5 teaser for my note-taking app, terminal palette, three feature cards switching on the beat, tagline 'THINK IN PLAIN TEXT'."*
 3. The agent writes `spec.json`, runs `glyphmotion still/sheet` to inspect, fixes, then `glyphmotion render`.
 4. `glyphmotion validate spec.json` and `glyphmotion layers` give the agent fast, machine-readable feedback.

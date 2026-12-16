@@ -102,3 +102,47 @@ def test_audio_spectrum_and_reactive_layers(tmp_path):
     assert sc.layers[0].end == pytest.approx(1.5)
     f = sc.frame(0.5)
     assert f.shape == (120, 160, 3) and f.dtype == np.uint8
+
+
+def test_templating_and_size_presets():
+    from glyphmotion.scene import apply_vars
+    sp = {"size": "16:9", "duration": 1.0, "layers": [{"type": "text", "text": "Hi {{name}} {{n}}"}]}
+    out = apply_vars(sp, {"name": "World", "n": 42})
+    assert out["layers"][0]["text"] == "Hi World 42"
+    sc = Scene(sp, variables={"name": "World", "n": 42})
+    assert (sc.w, sc.h) == (1920, 1080)
+
+
+def test_code_terminal_and_captions_layers(tmp_path):
+    srt = tmp_path / "subs.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,500\nHello captions\n", encoding="utf-8")
+    sc = Scene({
+        "size": [320, 240], "fps": 10, "duration": 2.0, "palette": "terminal",
+        "layers": [
+            {"type": "code", "rect": [10, 10, 300, 100], "title": "app.py", "code": "+x = 1\n-y = 2", "highlight_lines": [1], "reveal": {"type": "line_by_line", "dur": 0.5}},
+            {"type": "terminal", "rect": [10, 115, 300, 70], "command": "pytest -q", "output": ["19 passed"], "type_dur": 0.4},
+            {"type": "captions", "path": str(srt), "size": 18},
+        ],
+    })
+    f = sc.frame(0.6)
+    assert f.shape == (240, 320, 3) and f.dtype == np.uint8
+
+
+def test_from_changelog_batch_gif_and_mcp(tmp_path):
+    from glyphmotion import mcp
+    cl = tmp_path / "CHANGELOG.md"
+    cl.write_text("# Changelog\n## 0.2.0\n- Added code and terminal layers\n- Added GIF export\n", encoding="utf-8")
+    sp = cli.spec_from_changelog(str(cl))
+    assert sp["layers"][1]["text"].endswith("0.2.0")
+
+    tpl = tmp_path / "tpl.json"
+    tpl.write_text(json.dumps({"size": [120, 90], "fps": 10, "duration": 0.3, "layers": [{"type": "text", "text": "{{title}}", "rect": [10, 10, 100, 40]}]}), encoding="utf-8")
+    rows = tmp_path / "rows.csv"
+    rows.write_text("id,title\na,One\nb,Two\n", encoding="utf-8")
+    outs = cli.run_batch(str(tpl), str(rows), str(tmp_path / "out"), ext="gif")
+    assert len(outs) == 2 and all(os.path.exists(o) and o.endswith(".gif") for o in outs)
+
+    init_r = mcp.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+    assert init_r["result"]["serverInfo"]["name"] == "glyphmotion"
+    val_r = mcp.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "validate_spec", "arguments": {"spec": {"layers": []}}}})
+    assert "ok:" in val_r["result"]["content"][0]["text"]

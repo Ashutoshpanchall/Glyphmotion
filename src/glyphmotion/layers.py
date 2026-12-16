@@ -1,5 +1,5 @@
 """Layer types. Every layer: common props start/end/opacity/enter/exit + type-specific PARAMS."""
-import os, math
+import os, math, re
 import numpy as np
 from PIL import Image, ImageDraw
 from . import palettes as P, fonts, raster as R, fields as F, motion as M, textmask
@@ -449,6 +449,169 @@ class EffectLayer(Layer):
         np.clip(canvas, 0, 255, out=canvas)
 
 
+# ---------------------------------------------------------------- code
+class CodeLayer(Layer):
+    TYPE = "code"
+    DOC = "Syntax/diff-aware code card with line numbers, highlights, and typing or line-by-line reveal."
+    PARAMS = {"code": "code string (or lines: [...])", "title": "optional header label", "size": "font px (24)",
+              "highlight_lines": "list of 1-based line numbers", "line_numbers": "true (default)",
+              "reveal": "{type: typewriter|line_by_line, dur}"}
+
+    def draw(self, canvas, t, op, dx, dy):
+        x, y, w, h = self.rect(t)
+        raw = self.spec.get("code")
+        lines = raw.splitlines() if isinstance(raw, str) else list(self.spec.get("lines", []))
+        sz = int(self.v("size", t, 24))
+        hl = set(self.spec.get("highlight_lines", []))
+        show_ln = self.spec.get("line_numbers", True)
+        title = self.spec.get("title")
+        rev = self.spec.get("reveal") or {}
+        p = min(max((t - self.start) / max(rev.get("dur", 1.2), 1e-4), 0.0), 1.0) if rev else 1.0
+        rtype = rev.get("type", "line_by_line")
+        if rtype == "typewriter":
+            joined = "\n".join(lines)
+            lines = M.typewriter(joined, p).splitlines() if joined else []
+        elif rev:
+            lines = lines[:max(1, int(math.ceil(len(lines) * p)))] if p > 0 else []
+
+        bg = tuple(P.color(self.sc.pal, self.spec.get("bg", "bg")))
+        fg = tuple(P.color(self.sc.pal, self.spec.get("color", "fg")))
+        ui = tuple(P.color(self.sc.pal, "ui"))
+        acc = tuple(P.color(self.sc.pal, self.spec.get("tone", "accent")))
+        sec = tuple(P.color(self.sc.pal, "secondary"))
+        neu = tuple(P.color(self.sc.pal, "neutral"))
+        card_bg = tuple(int(0.82 * bg[i] + 0.18 * neu[i]) for i in range(3))
+
+        def fn(dr, Pp, k):
+            rad = 14 * k
+            dr.rounded_rectangle([Pp(x + dx, y + dy), Pp(x + dx + w, y + dy + h)], radius=rad, fill=card_bg + (235,), outline=ui + (180,), width=max(1, 2 * k))
+            top_y = y + dy + 18
+            if title:
+                dr.text(Pp(x + dx + 20, y + dy + 14), title, font=fonts.load("mono-bold", int(sz * 0.8) * k), fill=neu + (255,))
+                top_y += int(sz * 1.4)
+            fnt = fonts.load("mono-bold", sz * k)
+            lh = int(sz * 1.45)
+            for idx, ln in enumerate(lines, 1):
+                ly = top_y + (idx - 1) * lh
+                if ly + lh > y + dy + h - 10:
+                    break
+                if idx in hl:
+                    dr.rectangle([Pp(x + dx + 8, ly - 2), Pp(x + dx + w - 8, ly + lh - 4)], fill=acc + (45,))
+                lx = x + dx + 20
+                if show_ln:
+                    dr.text(Pp(lx, ly), f"{idx:2d}", font=fnt, fill=neu + (200,))
+                    lx += int(sz * 2.1)
+                col = acc if (idx in hl or ln.startswith("+")) else (sec if ln.startswith("-") else fg)
+                dr.text(Pp(lx, ly), ln, font=fnt, fill=col + (255,))
+
+        overlay(canvas, (x + dx - 4, y + dy - 4, x + dx + w + 4, y + dy + h + 4), fn, op)
+
+
+# ---------------------------------------------------------------- terminal
+class TerminalLayer(Layer):
+    TYPE = "terminal"
+    DOC = "Terminal window with typed command and sequential output lines."
+    PARAMS = {"prompt": "prompt prefix (default '$ ')", "command": "command typed in", "output": "list of output lines or string",
+              "title": "window title ('terminal')", "size": "font px (24)", "type_dur": "seconds to type command (1.0)", "line_step": "seconds per output line (.25)"}
+
+    def draw(self, canvas, t, op, dx, dy):
+        x, y, w, h = self.rect(t)
+        prompt = self.spec.get("prompt", "$ ")
+        cmd = self.spec.get("command", "")
+        raw_out = self.spec.get("output", [])
+        out_lines = raw_out.splitlines() if isinstance(raw_out, str) else list(raw_out)
+        sz = int(self.v("size", t, 24))
+        tdur = max(float(self.spec.get("type_dur", 1.0)), 1e-4)
+        lstep = max(float(self.spec.get("line_step", 0.25)), 1e-4)
+        el = max(0.0, t - self.start)
+        typed = M.typewriter(cmd, min(el / tdur, 1.0))
+        n_out = max(0, int((el - tdur) / lstep) + 1) if el >= tdur else 0
+        vis_out = out_lines[:n_out]
+        title = self.spec.get("title", "terminal")
+
+        bg = tuple(P.color(self.sc.pal, "bg"))
+        fg = tuple(P.color(self.sc.pal, self.spec.get("color", "fg")))
+        acc = tuple(P.color(self.sc.pal, self.spec.get("tone", "accent")))
+        neu = tuple(P.color(self.sc.pal, "neutral"))
+        card_bg = tuple(int(0.85 * bg[i] + 0.15 * neu[i]) for i in range(3))
+
+        def fn(dr, Pp, k):
+            dr.rounded_rectangle([Pp(x + dx, y + dy), Pp(x + dx + w, y + dy + h)], radius=14 * k, fill=card_bg + (240,), outline=neu + (180,), width=max(1, 2 * k))
+            dr.text(Pp(x + dx + 20, y + dy + 14), title, font=fonts.load("mono-bold", int(sz * 0.78) * k), fill=neu + (220,))
+            fnt = fonts.load("mono-bold", sz * k)
+            lh = int(sz * 1.45)
+            cy = y + dy + 18 + int(sz * 1.4)
+            cursor_ch = "_" if int(t * 2) % 2 == 0 and el < tdur else ""
+            dr.text(Pp(x + dx + 20, cy), f"{prompt}{typed}{cursor_ch}", font=fnt, fill=acc + (255,))
+            for i, ln in enumerate(vis_out):
+                ly = cy + (i + 1) * lh
+                if ly + lh > y + dy + h - 10:
+                    break
+                dr.text(Pp(x + dx + 20, ly), ln, font=fnt, fill=fg + (255,))
+
+        overlay(canvas, (x + dx - 4, y + dy - 4, x + dx + w + 4, y + dy + h + 4), fn, op)
+
+
+# ---------------------------------------------------------------- captions
+def _parse_srt_time(s):
+    h, m, rest = s.strip().replace(",", ".").split(":")
+    return int(h) * 3600 + int(m) * 60 + float(rest)
+
+
+def parse_captions(path):
+    """Parse .srt or .vtt file -> list of {start, end, text}."""
+    txt = open(path, encoding="utf-8").read()
+    cues = []
+    for block in re.split(r"\r?\n\r?\n+", txt.strip()):
+        lines = [l.strip() for l in block.splitlines() if l.strip()]
+        ts_idx = next((i for i, l in enumerate(lines) if "-->" in l), None)
+        if ts_idx is None:
+            continue
+        a, b = lines[ts_idx].split("-->")[:2]
+        cues.append({"start": _parse_srt_time(a), "end": _parse_srt_time(b.split()[0]), "text": "\n".join(lines[ts_idx + 1:])})
+    return cues
+
+
+class CaptionsLayer(Layer):
+    TYPE = "captions"
+    DOC = "Timed subtitles/lyrics from an .srt/.vtt file or inline cues list."
+    PARAMS = {"path": "path to .srt/.vtt file (relative to spec)", "cues": "[{start, end, text}]",
+              "size": "font px (38)", "bg_pill": "true (default rounded pill behind text)"}
+
+    def _cues(self):
+        if "cues" not in self.cache:
+            if "cues" in self.spec:
+                self.cache["cues"] = self.spec["cues"]
+            elif "path" in self.spec:
+                p = self.spec["path"]
+                p = p if os.path.isabs(p) else os.path.join(self.sc.base_dir, p)
+                self.cache["cues"] = parse_captions(p)
+            else:
+                self.cache["cues"] = []
+        return self.cache["cues"]
+
+    def draw(self, canvas, t, op, dx, dy):
+        active = next((c for c in self._cues() if c["start"] <= t <= c["end"]), None)
+        if not active:
+            return
+        x, y, w, h = self.rect(t, ("8%", "78%", "84%", "14%"))
+        sz = int(self.v("size", t, 38))
+        fg = tuple(P.color(self.sc.pal, self.spec.get("color", "fg")))
+        bg = tuple(P.color(self.sc.pal, "bg"))
+        pill = self.spec.get("bg_pill", True)
+
+        def fn(dr, Pp, k):
+            fnt = fonts.load(self.spec.get("font", "sans-bold"), sz * k)
+            cx, cy = x + dx + w / 2, y + dy + h / 2
+            if pill:
+                bb = dr.multiline_textbbox(Pp(cx, cy), active["text"], font=fnt, anchor="mm", align="center")
+                pad = 14 * k
+                dr.rounded_rectangle([(bb[0] - pad, bb[1] - pad * 0.7), (bb[2] + pad, bb[3] + pad * 0.7)], radius=12 * k, fill=bg + (215,))
+            dr.multiline_text(Pp(cx, cy), active["text"], font=fnt, fill=fg + (255,), anchor="mm", align="center")
+
+        overlay(canvas, (x + dx - 20, y + dy - 20, x + dx + w + 20, y + dy + h + 20), fn, op)
+
+
 # ---------------------------------------------------------------- group
 class GroupLayer(Layer):
     TYPE = "group"
@@ -483,4 +646,4 @@ class GroupLayer(Layer):
             dst += tmp[y0 - sy:y1 - sy, x0 - sx:x1 - sx] * op
 
 
-LAYERS = {c.TYPE: c for c in (FieldLayer, ImageLayer, AsciiTextLayer, TextLayer, BoxLayer, CursorLayer, PanelLayer, BarsLayer, EffectLayer, GroupLayer)}
+LAYERS = {c.TYPE: c for c in (FieldLayer, ImageLayer, AsciiTextLayer, TextLayer, BoxLayer, CursorLayer, PanelLayer, BarsLayer, EffectLayer, CodeLayer, TerminalLayer, CaptionsLayer, GroupLayer)}

@@ -1,8 +1,41 @@
 """Scene = JSON spec -> frames. The spec is the whole interface between an AI author and the renderer."""
-import json, os
+import json, os, re
 import numpy as np
 from . import palettes, motion
 from .layers import LAYERS
+
+SIZE_PRESETS = {
+    "4:5": [1080, 1350],
+    "9:16": [1080, 1920],
+    "16:9": [1920, 1080],
+    "1:1": [1080, 1080],
+}
+_VAR_RE = re.compile(r"\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}")
+
+
+def apply_vars(obj, variables):
+    """Recursively substitute {{key}} placeholders in a scene spec."""
+    if not variables:
+        return obj
+    if isinstance(obj, str):
+        m = _VAR_RE.fullmatch(obj)
+        if m and m.group(1) in variables:
+            return variables[m.group(1)]
+        return _VAR_RE.sub(lambda mm: str(variables[mm.group(1)]) if mm.group(1) in variables else mm.group(0), obj)
+    if isinstance(obj, list):
+        return [apply_vars(x, variables) for x in obj]
+    if isinstance(obj, dict):
+        return {k: apply_vars(v, variables) for k, v in obj.items()}
+    return obj
+
+
+def resolve_size(size):
+    """Resolve [w, h] or aspect preset ('9:16', '16:9', '1:1', '4:5') -> (w, h)."""
+    if isinstance(size, str):
+        if size not in SIZE_PRESETS:
+            raise SpecError(f"unknown size preset '{size}'. choices: {', '.join(SIZE_PRESETS)}")
+        return SIZE_PRESETS[size]
+    return size
 
 
 class SpecError(ValueError):
@@ -10,9 +43,11 @@ class SpecError(ValueError):
 
 
 class Scene:
-    def __init__(self, spec, base_dir="."):
+    def __init__(self, spec, base_dir=".", variables=None, size_override=None):
+        if variables:
+            spec = apply_vars(spec, variables)
         self.spec, self.base_dir = spec, base_dir
-        self.w, self.h = spec.get("size", [1080, 1350])
+        self.w, self.h = resolve_size(size_override or spec.get("size", [1080, 1350]))
         self.fps = spec.get("fps", 30)
         self.duration = float(spec.get("duration", 5.0))
         self.pal = palettes.get(spec.get("palette"))
@@ -35,9 +70,9 @@ class Scene:
             self._bg = np.broadcast_to(a + (b - a) * u, (self.h, self.w, 3)).copy()
 
     @classmethod
-    def from_file(cls, path):
-        with open(path) as f:
-            return cls(json.load(f), os.path.dirname(os.path.abspath(path)))
+    def from_file(cls, path, variables=None, size_override=None):
+        with open(path, encoding="utf-8") as f:
+            return cls(json.load(f), os.path.dirname(os.path.abspath(path)), variables=variables, size_override=size_override)
 
     @property
     def n_frames(self):
