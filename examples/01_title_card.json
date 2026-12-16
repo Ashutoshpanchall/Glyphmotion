@@ -1,0 +1,14 @@
+{
+  "size": [1080, 1350], "fps": 30, "duration": 5, "palette": "magenta-teal", "cell": [8, 12],
+  "beats": { "bpm": 96, "offset": 0.0 },
+  "layers": [
+    { "type": "field", "kind": "plasma", "tone": "secondary", "rect": [0, 560, "100%", 790], "opacity": 0.35, "floor": 0.45, "params": { "scale": 0.8, "speed": 0.8 } },
+    { "type": "big_text", "text": "ONE IDEA.\nMANY\nFORMS.", "size": 210, "rect": [60, 70, 960, 560], "tone": "accent", "cell": [6, 9],
+      "reveal": { "type": "decode", "dur": 1.2, "delay": 0.2 } },
+    { "type": "text", "text": "IMAGINE. BUILD. REPEAT.", "size": 34, "color": "fg", "rect": [64, 1180, 700, 50], "start": 1.4, "enter": { "type": "slide_up", "dur": 0.5 } },
+    { "type": "text", "text": "HUMAN × AI", "size": 30, "color": "fg", "align": "right", "rect": [660, 40, 360, 44], "start": 0.6, "enter": { "type": "fade" } },
+    { "type": "box", "rect": { "kf": [[0.2, [60, 70, 40, 40]], [1.3, [60, 70, 960, 540]]], "ease": "out_cubic" }, "end": 3.6, "label": "TITLE" },
+    { "type": "cursor", "x": { "kf": [[0.2, 90], [1.3, 1010]], "ease": "out_cubic" }, "y": { "kf": [[0.2, 110], [1.3, 600]], "ease": "out_cubic" }, "label": "Ashu", "clicks": [1.3], "end": 3.6 },
+    { "type": "effect", "kind": "beat_flash", "strength": 0.05 }
+  ]
+}

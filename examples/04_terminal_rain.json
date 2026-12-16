@@ -1,0 +1,11 @@
+{
+  "size": [1080, 1350], "fps": 30, "duration": 5, "palette": "terminal", "cell": [10, 16],
+  "beats": { "bpm": 100 },
+  "layers": [
+    { "type": "field", "kind": "rain", "tone": "accent", "params": { "speed": 1.2, "length": 14 }, "charset": "code" },
+    { "type": "big_text", "text": "BUILD\nIN THE\nDARK.", "size": 220, "rect": [60, 360, 960, 640], "tone": "secondary", "cell": [6, 9], "reveal": { "type": "decode", "dur": 1.0 } },
+    { "type": "text", "text": "$ glyphmotion render spec.json", "font": "mono-bold", "size": 32, "color": "fg", "rect": [60, 1120, 960, 50], "start": 1.2, "reveal": { "type": "typewriter", "dur": 1.6 } },
+    { "type": "effect", "kind": "vignette", "strength": 0.4 },
+    { "type": "effect", "kind": "scanlines", "strength": 0.12 }
+  ]
+}
