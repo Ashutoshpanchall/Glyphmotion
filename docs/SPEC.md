@@ -24,7 +24,7 @@
 Tone names can be anything; layers pick them with `"tone": "brand"`.
 
 ## Common layer props
-`type` (required) · `start`/`end` (s) · `opacity` (0..1, animatable) · `enter`/`exit` `{type, dur, dist}` · `rect [x,y,w,h]` · `cell` · `tone` · `charset` · `font`.
+`type` (required) · `start`/`end` (s) · `start_beat`/`end_beat` (beat index) · `opacity` (0..1, animatable) · `enter`/`exit` `{type, dur, dist}` · `rect [x,y,w,h]` · `cell` · `tone` · `charset` · `font`.
 
 - **Rects**: numbers are px; strings like `"100%"` are fractions of the canvas (not animatable). Animate with numeric `kf`.
 - **Charsets**: `ascii` (default, richest), `code`, `minimal`, `binary`, `blocks`, `dots`, or any literal string.
@@ -45,8 +45,9 @@ See README for the table; params per layer via `glyphmotion layers`. Highlights:
 - `box`: `rect`, `handles` (`corners|all|none`), `label`.
 - `cursor`: `x`, `y`, `label`, `clicks`.
 - `panel`: `items[]` of `{label,title,tone,field,params,lines}`, `switch`, `offset`.
-- `bars`: `data[]`, `grow`, `suffix`.
-- `effect`: `kind` (`scanlines vignette grain beat_flash`), `strength`.
+- `bars`: `data[]`, `from_audio`, `bands`, `labels`, `grow`, `suffix`.
+- `effect`: `kind` (`scanlines vignette grain beat_flash beat_shake beat_invert beat_chromatic`), `strength`, `decay`.
+- `group`: `layers[]`, `offset`, `time_offset`.
 
 ## Errors
 `glyphmotion validate spec.json` reports unknown layer types and bad beat setups with the list of valid choices.

@@ -93,8 +93,9 @@ spec.json ──► Scene ──► layers (drawn in order) ──► frame(t) �
 | `box` | Design-tool selection box with handles + label chip | "Being edited" feel, focus callouts |
 | `cursor` | Cursor with name tag + click ripples | Choreography, tutorials |
 | `panel` | Rounded card with an ASCII field; cycles `items` on the beat | Model/product/feature switchers |
-| `bars` | ASCII bar chart that grows in | Benchmarks, data stories |
-| `effect` | `scanlines vignette grain beat_flash` | Finishing |
+| `bars` | ASCII bar chart that grows in, or reacts to live audio (`from_audio: true`) | Benchmarks, data stories, audio equalizers |
+| `effect` | `scanlines vignette grain beat_flash beat_shake beat_invert beat_chromatic` | Finishing, beat-synced pulses |
+| `group` | Composite child `layers` with shared `opacity`, `offset`, `time_offset`, and `enter`/`exit` | Reusable sections, multi-layer choreography |
 
 Palettes: `magenta-teal` (default), `paper-mono`, `terminal`, `amber`, `blueprint`, `sunset` — or define your own (see [docs/SPEC.md](docs/SPEC.md)).
 
@@ -103,7 +104,7 @@ Palettes: `magenta-teal` (default), `paper-mono`, `terminal`, `amber`, `blueprin
 - **Keyframes** anywhere a number is accepted: `{"kf": [[t, value], ...], "ease": "out_cubic", "fps": 12}`. Add `fps` for the stepped, hand-animated look.
 - **Reveals**: `typewriter`, `decode` (scramble → resolve), `wipe`.
 - **Enter/exit**: `fade`, `slide_up/down/left/right`.
-- **Beat grid**: `panel` switches on `beat`, `beat/2`, or every N seconds; `beat_flash` pulses.
+- **Beat grid**: `panel` switches on `beat`, `beat/2`, or every N seconds; `beat_flash`, `beat_shake`, `beat_invert`, and `beat_chromatic` pulse on beats; layers accept `start_beat` / `end_beat`.
 
 ## Examples
 
@@ -139,7 +140,7 @@ glyphmotion/
 
 1. Pick a starting spec in [`examples/`](examples/) and read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/RECIPES.md`](docs/RECIPES.md) for available layers, palettes, and motion options.
 2. Edit the JSON (or generate a spec dict in Python and pass it to `Scene(spec)` + `render_video(scene, "out.mp4")`).
-3. Preview fast with `glyphmotion still spec.json -t 1.5` or `glyphmotion sheet spec.json`, validate with `glyphmotion validate spec.json`, then render with `glyphmotion render spec.json -o out.mp4`.
+3. Preview fast with `glyphmotion still spec.json -t 1.5` or `glyphmotion sheet spec.json` (or live-reload with `glyphmotion watch spec.json`), validate with `glyphmotion validate spec.json`, generate editor autocomplete with `glyphmotion schema -o schema.json`, then render with `glyphmotion render spec.json -o out.mp4`.
 
 ### With an AI agent
 
