@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "glyphmotion"
+version = "0.1.0"
+description = "A modular ASCII design language for AI-generated videos: JSON scene specs -> character-rendered motion graphics."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "Pillow>=10.1"]
+keywords = ["ascii", "video", "motion-graphics", "generative", "ai-agents", "skill"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/Ashutoshpanchall/Glyphmotion"
+Repository = "https://github.com/Ashutoshpanchall/Glyphmotion"
+Issues = "https://github.com/Ashutoshpanchall/Glyphmotion/issues"
+
+[project.scripts]
+glyphmotion = "glyphmotion.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
